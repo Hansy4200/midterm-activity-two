@@ -1,45 +1,30 @@
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 
 function StudentForm() {
-  const [form, setForm] = useState({ name: '', email: '', course: '' });
-  const [errors, setErrors] = useState({});
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isValid },
+    reset,
+  } = useForm({ mode: 'onChange' });
+
   const [submitted, setSubmitted] = useState(false);
+  const [data, setData] = useState(null);
 
-  const validate = (values) => {
-    const errs = {};
-    if (!values.name.trim()) errs.name = 'Name is required.';
-    if (!values.email.trim()) {
-      errs.email = 'Email is required.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-      errs.email = 'Enter a valid email address.';
-    }
-    if (!values.course.trim()) errs.course = 'Course is required.';
-    return errs;
+  const onSubmit = (values) => {
+    setData(values);
+    setSubmitted(true);
   };
-
-  const handleChange = (e) => {
-    const updated = { ...form, [e.target.name]: e.target.value };
-    setForm(updated);
-    setErrors(validate(updated));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const errs = validate(form);
-    setErrors(errs);
-    if (Object.keys(errs).length === 0) setSubmitted(true);
-  };
-
-  const isInvalid = Object.keys(validate(form)).length > 0;
 
   if (submitted) {
     return (
       <div>
         <h3>Registered Successfully!</h3>
-        <p>Name: {form.name}</p>
-        <p>Email: {form.email}</p>
-        <p>Course: {form.course}</p>
-        <button onClick={() => { setForm({ name: '', email: '', course: '' }); setSubmitted(false); }}>
+        <p>Name: {data.name}</p>
+        <p>Email: {data.email}</p>
+        <p>Course: {data.course}</p>
+        <button onClick={() => { reset(); setSubmitted(false); }}>
           Register Another
         </button>
       </div>
@@ -47,26 +32,41 @@ function StudentForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit(onSubmit)}>
       <div>
         <label>Name:</label><br />
-        <input name="name" value={form.name} onChange={handleChange} placeholder="Enter name" />
-        {errors.name && <p style={{ color: 'red' }}>{errors.name}</p>}
+        <input
+          placeholder="Enter name"
+          {...register('name', { required: 'Name is required.' })}
+        />
+        {errors.name && <p style={{ color: 'red' }}>{errors.name.message}</p>}
       </div>
 
       <div>
         <label>Email:</label><br />
-        <input name="email" value={form.email} onChange={handleChange} placeholder="Enter email" />
-        {errors.email && <p style={{ color: 'red' }}>{errors.email}</p>}
+        <input
+          placeholder="Enter email"
+          {...register('email', {
+            required: 'Email is required.',
+            pattern: {
+              value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+              message: 'Enter a valid email address.',
+            },
+          })}
+        />
+        {errors.email && <p style={{ color: 'red' }}>{errors.email.message}</p>}
       </div>
 
       <div>
         <label>Course:</label><br />
-        <input name="course" value={form.course} onChange={handleChange} placeholder="Enter course" />
-        {errors.course && <p style={{ color: 'red' }}>{errors.course}</p>}
+        <input
+          placeholder="Enter course"
+          {...register('course', { required: 'Course is required.' })}
+        />
+        {errors.course && <p style={{ color: 'red' }}>{errors.course.message}</p>}
       </div>
 
-      <button type="submit" disabled={isInvalid}>Submit</button>
+      <button type="submit" disabled={!isValid}>Submit</button>
     </form>
   );
 }
